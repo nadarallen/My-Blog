@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 
 {% block title %}My Feed — My-Blog{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-9">
-        <h2 class="mb-4 d-flex align-items-center gap-2">
+        <h1 class="h2 mb-4 d-flex align-items-center gap-2">
             <svg class="icon-svg icon-lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1m2 13a2 2 0 0 1-2-2V7m2 13a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"></path></svg>
             <span>Personalized Following Feed</span>
-        </h2>
+        </h1>
         {% if following_count == 0 %}
             <div class="alert alert-info">
                 You are not following any authors yet. Visit <a href="{{ url_for('search.search') }}">Explore</a> to find authors to follow!
@@ -19,7 +20,7 @@
                     <div class="col-md-6 mb-4">
                         <div class="card-doodle p-3 h-100 d-flex flex-column justify-content-between">
                             <div>
-                                <h5><a href="{{ url_for('posts.view_post', post_id=post.post_id) }}" class="text-dark text-decoration-none">{{ post.title }}</a></h5>
+                                <h2 class="h5 mb-2"><a href="{{ url_for('posts.view_post', post_id=post.post_id) }}" class="text-dark text-decoration-none">{{ post.title }}</a></h2>
                                 <p class="text-muted small">{{ post.excerpt or post.content[:100] }}...</p>
                             </div>
                             <div class="d-flex justify-content-between text-muted small border-top pt-2">

@@ -11,6 +11,7 @@ Security measures applied:
   - S3 images served via presigned URLs (private bucket — no direct access)
   - Title length capped at 200 chars
 """
+import re
 from flask import jsonify
 import markdown2
 from flask import (
@@ -47,12 +48,16 @@ def _add_image_urls(posts: list) -> list:
 
 
 def _render_markdown(content: str) -> str:
-    """Convert Markdown to sanitized HTML."""
+    """Convert Markdown to sanitized HTML with guaranteed image alt attributes."""
     raw_html = markdown2.markdown(
         content,
         extras=["fenced-code-blocks", "tables", "strike", "break-on-newline", "header-ids"],
     )
-    return sanitize_rendered_markdown(raw_html)
+    sanitized = sanitize_rendered_markdown(raw_html)
+    # Guarantee alt attribute presence on any embedded image tags for SEO & accessibility
+    sanitized = re.sub(r'<img(?![^>]*\balt=)([^>]*)>', r'<img alt="Article illustration"\1>', sanitized)
+    sanitized = re.sub(r'<img([^>]*)\balt=["\']\s*["\']([^>]*)>', r'<img\1 alt="Article illustration"\2>', sanitized)
+    return sanitized
 
 
 def _handle_image_upload():
@@ -112,31 +117,33 @@ def index():
 
 @posts_bp.route("/post/<post_id>")
 def view_post(post_id: str):
-    viewed = session.get("viewed_posts", [])
-    if post_id in viewed:
+    # Resolve post by slug or UUID
+    post = current_app.post_model.get_by_slug(post_id)
+    if not post:
         post = current_app.post_model.get_by_id_no_increment(post_id)
-    else:
-        post = current_app.post_model.get_by_id(post_id)
-        if post:
-            viewed.append(post_id)
-            session["viewed_posts"] = viewed[-50:]  # Keep last 50 viewed posts
 
     if not post:
         abort(404)
 
+    real_id = post["post_id"]
+    viewed = session.get("viewed_posts", [])
+    if real_id not in viewed:
+        current_app.post_model.get_by_id(real_id)
+        viewed.append(real_id)
+        session["viewed_posts"] = viewed[-50:]  # Keep last 50 viewed posts
+
     post["image_url"] = get_presigned_url(post.get("image_key")) if post.get("image_key") else None
     post["content_html"] = _render_markdown(post.get("content", ""))
 
-
     # Fetch comments
-    comments = current_app.comment_model.get_by_post(post_id, sort_by="newest")
+    comments = current_app.comment_model.get_by_post(real_id, sort_by="newest")
 
     # Fetch interaction states if logged in
     has_liked = False
     has_bookmarked = False
     if "username" in session:
-        has_liked = current_app.interaction_model.has_liked(session["username"], post_id)
-        has_bookmarked = current_app.interaction_model.has_bookmarked(session["username"], post_id)
+        has_liked = current_app.interaction_model.has_liked(session["username"], real_id)
+        has_bookmarked = current_app.interaction_model.has_bookmarked(session["username"], real_id)
 
     # Fetch related posts by category
     related_posts = []
@@ -144,7 +151,10 @@ def view_post(post_id: str):
         rel, _ = current_app.post_model.get_all_paginated(
             page=1, per_page=4, category=post["category_slug"], status="published"
         )
-        related_posts = [p for p in rel if p["post_id"] != post_id][:3]
+        related_posts = [p for p in rel if p["post_id"] != real_id][:3]
+
+    # Fetch adjacent posts for internal linking
+    prev_post, next_post = current_app.post_model.get_prev_next(real_id)
 
     return render_template(
         "view.html",
@@ -153,6 +163,8 @@ def view_post(post_id: str):
         has_liked=has_liked,
         has_bookmarked=has_bookmarked,
         related_posts=related_posts,
+        prev_post=prev_post,
+        next_post=next_post,
     )
 
 
@@ -269,6 +281,9 @@ def edit_post(post_id: str, post: dict):
                 delete_image(image_key)
             image_key = new_key
 
+        seo_title = sanitize_text(request.form.get("seo_title", ""))
+        seo_description = sanitize_text(request.form.get("seo_description", ""))
+
         current_app.post_model.update(
             post_id=post_id,
             title=title,
@@ -279,6 +294,8 @@ def edit_post(post_id: str, post: dict):
             tags=tags_raw,
             status=status,
             visibility=visibility,
+            seo_title=seo_title,
+            seo_description=seo_description,
         )
         flash("Post updated successfully.", "success")
         return redirect(url_for("posts.view_post", post_id=post_id))

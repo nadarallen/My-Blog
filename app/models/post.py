@@ -9,6 +9,7 @@ GSI: AuthorIndex
   SK: created_at (String, ISO8601)
 """
 import math
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
@@ -338,16 +339,34 @@ class PostModel:
         post.setdefault("visibility", "public")
         post.setdefault("category_slug", "general")
         post.setdefault("tags", [])
+        if not post.get("slug"):
+            post["slug"] = self._generate_slug(post.get("title", "story"), post.get("post_id", "00000000"))
+
+    def get_prev_next(self, post_id: str) -> tuple[Optional[dict], Optional[dict]]:
+        """Get the previous and next published posts for internal linking."""
+        try:
+            posts, _ = self.get_all_paginated(page=1, per_page=100, status="published", visibility="public")
+            ids = [p["post_id"] for p in posts]
+            if post_id not in ids:
+                return None, None
+            idx = ids.index(post_id)
+            prev_post = posts[idx + 1] if idx + 1 < len(posts) else None
+            next_post = posts[idx - 1] if idx > 0 else None
+            return prev_post, next_post
+        except Exception:
+            return None, None
 
     @staticmethod
     def _generate_slug(title: str, post_id: str) -> str:
-        clean = "".join(c if c.isalnum() or c in (" ", "-") else "" for c in title.lower())
-        slug_base = "-".join(clean.split())[:50]
-        return f"{slug_base}-{post_id[:8]}" if slug_base else f"post-{post_id[:8]}"
+        clean = re.sub(r"[^a-zA-Z0-9\s-]", "", title or "").lower().strip()
+        slug_base = re.sub(r"[-\s]+", "-", clean)[:50].strip("-")
+        pid_short = (post_id or "00000000")[:8]
+        return f"{slug_base}-{pid_short}" if slug_base else f"story-{pid_short}"
 
     @staticmethod
     def _calc_read_time(content: str) -> int:
         """Estimate reading time based on ~200 words per minute."""
         word_count = len(content.split())
         return max(1, math.ceil(word_count / 200))
+
 

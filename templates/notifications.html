@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 
 {% block title %}Notifications — My-Blog{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-8">
         <div class="card-doodle p-4">
-            <h2 class="mb-4 d-flex align-items-center gap-2">
+            <h1 class="h2 mb-4 d-flex align-items-center gap-2">
                 <svg class="icon-svg icon-lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
                 <span>Notifications Center</span>
-            </h2>
+            </h1>
             {% for n in notifications %}
                 <div class="border-bottom py-3 d-flex align-items-center justify-content-between">
                     <div>

@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 
 {% block title %}Site Settings — Admin — My-Blog{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="col-lg-3 mb-4">
         <div class="card-doodle p-3">
-            <h5 class="mb-3 d-flex align-items-center gap-2">
+            <div class="h5 mb-3 d-flex align-items-center gap-2">
                 <svg class="icon-svg icon-md text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
                 <span>Admin Console</span>
-            </h5>
+            </div>
             <div class="list-group list-group-flush">
                 <a href="{{ url_for('admin.dashboard') }}" class="list-group-item list-group-item-action">Overview</a>
                 <a href="{{ url_for('admin.manage_users') }}" class="list-group-item list-group-item-action">Users & Roles</a>
@@ -23,10 +24,10 @@
 
     <div class="col-lg-9">
         <div class="card-doodle p-4">
-            <h2 class="mb-4 d-flex align-items-center gap-2">
+            <h1 class="h2 mb-4 d-flex align-items-center gap-2">
                 <svg class="icon-svg icon-lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                 <span>Platform Settings & Feature Flags</span>
-            </h2>
+            </h1>
 
             <form method="POST" action="{{ url_for('admin.manage_settings') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -45,6 +46,12 @@
                     <label for="analytics_id" class="form-label font-weight-bold">Analytics Measurement ID (Optional)</label>
                     <input type="text" class="form-control form-control-doodle" id="analytics_id" name="analytics_id" value="{{ settings.analytics_id or '' }}" placeholder="e.g. G-XXXXXXXXXX">
                     <div class="form-text text-muted small">Optional Google Analytics 4 Measurement ID or tracking identifier.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="google_site_verification" class="form-label font-weight-bold">Google Search Console Verification (Optional)</label>
+                    <input type="text" class="form-control form-control-doodle" id="google_site_verification" name="google_site_verification" value="{{ settings.google_site_verification or '' }}" placeholder="e.g. google1234567890abcdef or verification hash">
+                    <div class="form-text text-muted small">Search Console meta tag verification token (or access <code>/google&lt;token&gt;.html</code>).</div>
                 </div>
 
                 <div class="form-check form-switch mb-3">

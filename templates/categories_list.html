@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Explore Categories &amp; Topics — My-Blog{% endblock %}
+{% block meta_description %}Explore curated technology topics, AWS cloud architecture patterns, security practices, and engineering tutorials across all categories on My-Blog.{% endblock %}
+{% block canonical_url %}{{ url_for('taxonomy.list_categories', _external=True) }}{% endblock %}
+
+{% block extra_head %}
+<!-- CollectionPage Structured Data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "Explore Categories & Topics — My-Blog",
+  "description": "Directory of all technical categories and topics published on My-Blog.",
+  "url": "{{ url_for('taxonomy.list_categories', _external=True) }}"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "{{ url_for('posts.index', _external=True) }}"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Categories",
+      "item": "{{ url_for('taxonomy.list_categories', _external=True) }}"
+    }
+  ]
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <!-- Breadcrumbs Navigation -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb-doodle">
+                <li class="breadcrumb-item"><a href="{{ url_for('posts.index') }}">Home</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Categories</li>
+            </ol>
+        </nav>
+
+        <!-- Main Heading (Single H1) -->
+        <div class="card-doodle p-4 mb-4 text-center">
+            <span class="badge bg-secondary rounded-pill px-3 py-1 mb-2">Knowledge Hub</span>
+            <h1 class="h2 mb-2">Explore Categories &amp; Topics</h1>
+            <p class="text-muted mb-0">Browse in-depth guides, architectural blueprints, and thoughtful commentary organized by domain.</p>
+        </div>
+
+        <div class="row">
+            {% for cat in categories %}
+                <div class="col-md-6 mb-4">
+                    <div class="card-doodle p-4 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <span class="badge bg-secondary px-3 py-1">{{ cat.name }}</span>
+                                <span class="preferred-source-badge" data-bs-toggle="modal" data-bs-target="#preferredSourceModal" role="button" title="Preferred Source · Verified Publication">
+                                    <svg class="preferred-source-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 4.8 5.3.8-3.8 3.7.9 5.3L12 16.1l-4.8 2.5.9-5.3-3.8-3.7 5.3-.8L12 2z"/></svg>
+                                    Preferred Source
+                                </span>
+                            </div>
+                            <h2 class="h4 mb-2">
+                                <a href="{{ url_for('taxonomy.category_view', slug=cat.slug) }}" class="text-dark text-decoration-none">
+                                    {{ cat.name }}
+                                </a>
+                            </h2>
+                            <p class="text-muted small mb-3">
+                                {{ cat.description or 'Explore in-depth articles, tutorials, and insights in ' ~ cat.name ~ '.' }}
+                            </p>
+                        </div>
+                        <div class="border-top pt-3 mt-2 d-flex align-items-center justify-content-between">
+                            <span class="small text-muted font-monospace">/category/{{ cat.slug }}</span>
+                            <a href="{{ url_for('taxonomy.category_view', slug=cat.slug) }}" class="btn-doodle-sm">
+                                Browse Category →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="col-12 text-center py-5">
+                    <p class="text-muted">No categories available at this time.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

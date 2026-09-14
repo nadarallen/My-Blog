@@ -45,6 +45,7 @@ class BaseConfig:
     ADMIN_USERNAME: str = os.environ.get("ADMIN_USERNAME", "admin")
     POSTS_PER_PAGE: int = 6
     FORCE_HTTPS: bool = os.environ.get("FORCE_HTTPS", "false").lower() in ("true", "1")
+    PREFERRED_URL_SCHEME: str = os.environ.get("PREFERRED_URL_SCHEME", "https")
 
 
 

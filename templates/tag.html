@@ -1,21 +1,69 @@
 {% extends "base.html" %}
 
-{% block title %}#{{ tag_slug }} — Tag — My-Blog{% endblock %}
+{% block title %}#{{ tag_slug }} Stories &amp; Guides — My-Blog{% endblock %}
+{% block meta_description %}Explore all published articles, technical blueprints, and tutorials tagged with #{{ tag_slug }} on My-Blog.{% endblock %}
+{% block canonical_url %}{{ url_for('taxonomy.tag_view', slug=tag_slug, _external=True) }}{% endblock %}
+
+{% block extra_head %}
+<!-- BreadcrumbList Schema -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "{{ url_for('posts.index', _external=True) }}"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Explore",
+      "item": "{{ url_for('search.search', _external=True) }}"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "#{{ tag_slug }}",
+      "item": "{{ url_for('taxonomy.tag_view', slug=tag_slug, _external=True) }}"
+    }
+  ]
+}
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-10">
+        <!-- Breadcrumbs Navigation -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb-doodle">
+                <li class="breadcrumb-item"><a href="{{ url_for('posts.index') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('search.search') }}">Explore</a></li>
+                <li class="breadcrumb-item active" aria-current="page">#{{ tag_slug }}</li>
+            </ol>
+        </nav>
+
+        <!-- Main Tag Header (Single H1) -->
         <div class="card-doodle p-4 mb-4 text-center">
-            <h2>#{{ tag_slug }}</h2>
-            <p class="text-muted mb-0">Stories tagged with #{{ tag_slug }}</p>
+            <span class="badge bg-secondary rounded-pill px-3 py-1 mb-2">Topic Tag</span>
+            <h1 class="h2 mb-2">#{{ tag_slug }}</h1>
+            <p class="text-muted mb-0">Stories, architecture patterns, and discussions tagged with #{{ tag_slug }}</p>
         </div>
 
+        <h2 class="h4 mb-3">Stories Tagged #{{ tag_slug }} ({{ total_posts }})</h2>
         <div class="row">
             {% for post in posts %}
                 <div class="col-md-6 mb-4">
                     <div class="card-doodle p-3 h-100 d-flex flex-column justify-content-between">
                         <div>
-                            <h5><a href="{{ url_for('posts.view_post', post_id=post.post_id) }}" class="text-dark text-decoration-none">{{ post.title }}</a></h5>
+                            <h3 class="h5 mb-2">
+                                <a href="{{ url_for('posts.view_post', post_id=post.get('slug') or post['post_id']) }}" class="text-dark text-decoration-none">
+                                    {{ post.title }}
+                                </a>
+                            </h3>
                             <p class="text-muted small">{{ post.excerpt or post.content[:100] }}...</p>
                         </div>
                         <div class="d-flex justify-content-between text-muted small border-top pt-2">
@@ -25,7 +73,9 @@
                     </div>
                 </div>
             {% else %}
-                <p class="text-muted">No stories tagged with #{{ tag_slug }}.</p>
+                <div class="col-12 text-center py-5">
+                    <p class="text-muted">No stories tagged with #{{ tag_slug }}.</p>
+                </div>
             {% endfor %}
         </div>
     </div>

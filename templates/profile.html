@@ -1,22 +1,76 @@
 {% extends "base.html" %}
 
-{% block title %}{{ profile_user.display_name or profile_user.username }} — Author Profile{% endblock %}
+{% block title %}{{ profile_user.display_name or profile_user.username }} (@{{ profile_user.username }}) — Author Profile — My-Blog{% endblock %}
+{% block meta_description %}Read articles, tutorials, and architectural insights authored by {{ profile_user.display_name or profile_user.username }} on My-Blog.{% endblock %}
+{% block canonical_url %}{{ url_for('auth.author_profile', username=profile_user.username, _external=True) }}{% endblock %}
+
+{% block extra_head %}
+<!-- ProfilePage & Person JSON-LD Schema -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ProfilePage",
+      "mainEntity": {
+        "@type": "Person",
+        "name": "{{ profile_user.display_name or profile_user.username }}",
+        "alternateName": "@{{ profile_user.username }}",
+        "description": "{{ (profile_user.bio or 'Author at My-Blog') | replace('\"', '\\\"') }}"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "{{ url_for('posts.index', _external=True) }}"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Authors",
+          "item": "{{ url_for('search.search', _external=True) }}"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "{{ profile_user.display_name or profile_user.username }}",
+          "item": "{{ url_for('auth.author_profile', username=profile_user.username, _external=True) }}"
+        }
+      ]
+    }
+  ]
+}
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-10">
+        <!-- Breadcrumbs Navigation -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb-doodle">
+                <li class="breadcrumb-item"><a href="{{ url_for('posts.index') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('search.search') }}">Authors</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ profile_user.display_name or profile_user.username }}</li>
+            </ol>
+        </nav>
+
         <div class="card-doodle p-4 mb-4">
             <div class="d-flex align-items-center justify-content-between flex-wrap">
                 <div class="d-flex align-items-center mb-3 mb-md-0">
                     <div class="avatar-circle-lg me-3">
                         {% if profile_user.avatar_url %}
-                            <img src="{{ profile_user.avatar_url }}" class="rounded-circle img-fluid" style="width:70px; height:70px; object-fit:cover;" alt="{{ profile_user.display_name or profile_user.username }}'s profile avatar">
+                            <img src="{{ profile_user.avatar_url }}" class="rounded-circle img-fluid" style="width:70px; height:70px; object-fit:cover;" alt="{{ profile_user.display_name or profile_user.username }} profile photo">
                         {% else %}
                             {{ profile_user.username[:2].upper() }}
                         {% endif %}
                     </div>
                     <div>
-                        <h2 class="mb-0">{{ profile_user.display_name or profile_user.username }}</h2>
+                        <h1 class="h2 mb-0">{{ profile_user.display_name or profile_user.username }}</h1>
                         <div class="text-muted d-flex align-items-center gap-2 flex-wrap mt-1">
                             <span>@{{ profile_user.username }}</span> · 
                             <span class="badge bg-secondary">{{ profile_user.role | title }}</span> ·
@@ -51,13 +105,13 @@
             </div>
         </div>
 
-        <h4 class="mb-3">Published Stories by {{ profile_user.username }}</h4>
+        <h2 class="h4 mb-3">Published Stories by {{ profile_user.username }}</h2>
         <div class="row">
             {% for post in posts %}
                 <div class="col-md-6 mb-4">
                     <div class="card-doodle p-3 h-100 d-flex flex-column justify-content-between">
                         <div>
-                            <h5><a href="{{ url_for('posts.view_post', post_id=post.post_id) }}" class="text-dark text-decoration-none">{{ post.title }}</a></h5>
+                            <h3 class="h5 mb-2"><a href="{{ url_for('posts.view_post', post_id=post.get('slug') or post['post_id']) }}" class="text-dark text-decoration-none">{{ post.title }}</a></h3>
                             <p class="text-muted small">{{ post.excerpt or post.content[:100] }}...</p>
                         </div>
                         <div class="d-flex justify-content-between text-muted small border-top pt-2">
@@ -67,7 +121,9 @@
                     </div>
                 </div>
             {% else %}
-                <p class="text-muted">No published stories yet.</p>
+                <div class="col-12 py-4 text-center">
+                    <p class="text-muted">No published stories yet.</p>
+                </div>
             {% endfor %}
         </div>
     </div>

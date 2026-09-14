@@ -10,6 +10,7 @@ DEFAULT_SETTINGS = {
     "allow_registration": True,
     "allow_comments": True,
     "require_email_verification": False,
+    "google_site_verification": "",
     "feature_flags": {
         "enable_2fa": True,
         "enable_rich_editor": True,
