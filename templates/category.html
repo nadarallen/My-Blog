@@ -1,17 +1,69 @@
 {% extends "base.html" %}
 
-{% block title %}{{ category.name }} — Category — My-Blog{% endblock %}
+{% block title %}{{ category.name }} Articles &amp; Guides — My-Blog{% endblock %}
+{% block meta_description %}Explore in-depth tutorials, system architecture blueprints, and developer guides in {{ category.name }}. {{ category.description }}{% endblock %}
+{% block canonical_url %}{{ url_for('taxonomy.category_view', slug=category.slug, _external=True) }}{% endblock %}
+
+{% block extra_head %}
+<!-- BreadcrumbList & CollectionPage Schema -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      "name": "{{ category.name }} Articles & Guides",
+      "description": "{{ category.description }}",
+      "url": "{{ url_for('taxonomy.category_view', slug=category.slug, _external=True) }}"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "{{ url_for('posts.index', _external=True) }}"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Categories",
+          "item": "{{ url_for('taxonomy.list_categories', _external=True) }}"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "{{ category.name }}",
+          "item": "{{ url_for('taxonomy.category_view', slug=category.slug, _external=True) }}"
+        }
+      ]
+    }
+  ]
+}
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-10">
+        <!-- Breadcrumbs Navigation -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb-doodle">
+                <li class="breadcrumb-item"><a href="{{ url_for('posts.index') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('taxonomy.list_categories') }}">Categories</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ category.name }}</li>
+            </ol>
+        </nav>
+
+        <!-- Main Category Header (Single H1) -->
         <div class="card-doodle p-4 mb-4 text-center">
-            <span class="badge bg-secondary rounded-pill px-3 py-1 mb-2">Category</span>
-            <h2>{{ category.name }}</h2>
-            <p class="text-muted mb-0">{{ category.description }}</p>
+            <span class="badge bg-secondary rounded-pill px-3 py-1 mb-2">Category Hub</span>
+            <h1 class="h2 mb-2">{{ category.name }}</h1>
+            <p class="text-muted mb-0">{{ category.description or 'Articles, tutorials, and discussions in ' ~ category.name ~ '.' }}</p>
         </div>
 
-        <h4 class="mb-3">Stories in {{ category.name }} ({{ total_posts }})</h4>
+        <h2 class="h4 mb-3">Stories in {{ category.name }} ({{ total_posts }})</h2>
         <div class="row">
             {% for post in posts %}
                 <div class="col-md-6 mb-4">
@@ -24,7 +76,11 @@
                                     Preferred Source
                                 </span>
                             </div>
-                            <h5><a href="{{ url_for('posts.view_post', post_id=post.post_id) }}" class="text-dark text-decoration-none">{{ post.title }}</a></h5>
+                            <h3 class="h5 mb-2">
+                                <a href="{{ url_for('posts.view_post', post_id=post.get('slug') or post['post_id']) }}" class="text-dark text-decoration-none">
+                                    {{ post.title }}
+                                </a>
+                            </h3>
                             <p class="text-muted small">{{ post.excerpt or post.content[:100] }}...</p>
                         </div>
                         <div class="d-flex justify-content-between text-muted small border-top pt-2">
@@ -34,7 +90,9 @@
                     </div>
                 </div>
             {% else %}
-                <p class="text-muted">No stories published in this category yet.</p>
+                <div class="col-12 text-center py-5">
+                    <p class="text-muted">No stories published in this category yet.</p>
+                </div>
             {% endfor %}
         </div>
     </div>

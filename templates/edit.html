@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Edit Post — My Blog{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block extra_head %}
 <!-- Markdown-it library for rendering live preview in browser -->
@@ -11,7 +12,7 @@
 <div class="row justify-content-center">
     <div class="col-lg-8">
         <div class="form-card-container">
-            <h2 class="form-title text-center mb-4">Edit Story</h2>
+            <h1 class="h2 form-title text-center mb-4">Edit Story</h1>
             
             <form method="POST" enctype="multipart/form-data" class="doodle-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -55,6 +56,26 @@
                     <div id="editor-preview-pane" class="d-none">
                         <div id="markdown-preview" class="markdown-content-preview">
                             <span class="text-muted italic">Nothing to preview yet...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEO Metadata (Optional) -->
+                <div class="card-doodle p-3 mb-4 bg-light">
+                    <h2 class="h5 mb-2 d-flex align-items-center gap-2">
+                        <svg class="icon-svg icon-sm text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <span>Search Engine Optimization (SEO) & Social Sharing</span>
+                    </h2>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="seo_title" class="form-label font-weight-bold">Custom SEO Title</label>
+                            <input type="text" class="form-control form-control-doodle" id="seo_title" name="seo_title" value="{{ post.get('seo_title', '') }}" placeholder="Defaults to story title (50-60 chars)" maxlength="120">
+                            <div class="form-text text-muted small">Optimal for search result title tags and browser tabs.</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="seo_description" class="form-label font-weight-bold">Meta Description</label>
+                            <textarea class="form-control form-control-doodle" id="seo_description" name="seo_description" rows="2" placeholder="Meta description for search snippets (120-160 chars)" maxlength="200">{{ post.get('seo_description', '') }}</textarea>
+                            <div class="form-text text-muted small">Displayed beneath the title in Google and social sharing previews.</div>
                         </div>
                     </div>
                 </div>

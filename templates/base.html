@@ -3,10 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}My Blog{% endblock %}</title>
+    <title>{% block title %}{{ site_settings.site_name if site_settings and site_settings.site_name else 'My-Blog' }} — Modern Cloud Publishing Platform{% endblock %}</title>
+
+    <!-- Robots Meta (noindex for private/management/search query pages) -->
+    <meta name="robots" content="{% block meta_robots %}{% if request.path.startswith('/admin') or request.path in ['/login', '/register', '/drafts', '/create', '/notifications', '/bookmarks', '/account'] %}noindex, nofollow{% elif request.args.get('q') %}noindex, follow{% else %}index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1{% endif %}{% endblock %}">
+
+    <!-- Canonical Tag -->
+    <link rel="canonical" href="{% block canonical_url %}{{ request.base_url }}{% endblock %}">
 
     <!-- Meta Description & SEO -->
     <meta name="description" content="{% block meta_description %}{{ site_settings.site_description if site_settings and site_settings.site_description else 'A modern publishing platform built on AWS DynamoDB and Amazon S3 with cloud-native security and elegant doodle design.' }}{% endblock %}">
+    
+    {% if site_settings and site_settings.google_site_verification %}
+    <!-- Google Search Console Verification -->
+    <meta name="google-site-verification" content="{{ site_settings.google_site_verification }}">
+    {% endif %}
+
     <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ url_for('seo.sitemap') }}">
     <link rel="alternate" type="application/rss+xml" title="RSS Feed" href="{{ url_for('seo.rss_feed') }}">
 
@@ -21,14 +33,20 @@
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     <meta property="og:url" content="{{ request.base_url }}">
     <meta property="og:image" content="{% block og_image %}{{ url_for('static', filename='social-preview.png', _external=True) }}{% endblock %}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="My-Blog Publishing Platform Preview">
+    <meta property="og:locale" content="en_US">
 
     <!-- Twitter Card Meta -->
     <meta name="twitter:card" content="{% block twitter_card %}summary_large_image{% endblock %}">
     <meta name="twitter:title" content="{% block twitter_title %}{{ self.og_title() }}{% endblock %}">
     <meta name="twitter:description" content="{% block twitter_description %}{{ self.og_description() }}{% endblock %}">
     <meta name="twitter:image" content="{% block twitter_image %}{{ self.og_image() }}{% endblock %}">
+    <meta name="twitter:site" content="@MyBlogPlatform">
 
-    <!-- Google Fonts: Outfit & Caveat for premium hand-drawn look -->
+    <!-- Performance & Core Web Vitals: Preconnect & Font Display Swap -->
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -37,6 +55,40 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Main Custom CSS -->
     <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+
+    <!-- Site-wide JSON-LD Schema: Organization & WebSite with Sitelinks SearchBox -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "{{ url_for('posts.index', _external=True) }}#organization",
+          "name": "{{ site_settings.site_name if site_settings and site_settings.site_name else 'My-Blog Platform' }}",
+          "url": "{{ url_for('posts.index', _external=True) }}",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "{{ url_for('static', filename='social-preview.png', _external=True) }}"
+          },
+          "description": "{{ site_settings.site_description if site_settings and site_settings.site_description else 'A modern publishing platform built on AWS DynamoDB and Amazon S3.' }}"
+        },
+        {
+          "@type": "WebSite",
+          "@id": "{{ url_for('posts.index', _external=True) }}#website",
+          "url": "{{ url_for('posts.index', _external=True) }}",
+          "name": "{{ site_settings.site_name if site_settings and site_settings.site_name else 'My-Blog' }}",
+          "publisher": {
+            "@id": "{{ url_for('posts.index', _external=True) }}#organization"
+          },
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": "{{ url_for('posts.index', _external=True) }}?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+          }
+        }
+      ]
+    }
+    </script>
 
     {% if site_settings and site_settings.analytics_id and site_settings.analytics_id.startswith('G-') %}
         <!-- Google Analytics 4 tag (conditional) -->
@@ -80,6 +132,7 @@
 
             <nav id="mobileNav" class="doodle-nav d-flex align-items-center flex-wrap">
                 <a href="{{ url_for('posts.index') }}" class="nav-link-custom me-2">Home</a>
+                <a href="{{ url_for('taxonomy.list_categories') }}" class="nav-link-custom me-2">Categories</a>
                 <a href="{{ url_for('search.search') }}" class="nav-link-custom me-2">Explore</a>
                 {% if 'username' in session %}
                     <a href="{{ url_for('social.feed') }}" class="nav-link-custom me-2">Feed</a>
@@ -159,7 +212,8 @@
             </div>
             <p class="mb-1">© 2026 My-Blog Platform. Production-grade AWS DynamoDB & S3 architecture.</p>
             <p class="small text-muted mb-0">
-                <a href="{{ url_for('seo.privacy_policy') }}" class="text-muted text-decoration-none me-2">Privacy Policy</a> |
+                <a href="{{ url_for('taxonomy.list_categories') }}" class="text-muted text-decoration-none me-2">Categories</a> |
+                <a href="{{ url_for('seo.privacy_policy') }}" class="text-muted text-decoration-none mx-2">Privacy Policy</a> |
                 <a href="{{ url_for('seo.terms_of_service') }}" class="text-muted text-decoration-none mx-2">Terms &amp; Conditions</a> |
                 <a href="{{ url_for('seo.sitemap') }}" class="text-muted text-decoration-none mx-2">Sitemap</a> |
                 <a href="{{ url_for('seo.rss_feed') }}" class="text-muted text-decoration-none mx-2">RSS Feed</a> |
@@ -230,9 +284,9 @@
         </div>
     </aside>
 
-    <!-- Bootstrap Bundle JS & Theme JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <!-- Bootstrap Bundle JS & Theme JS with Defer for Core Web Vitals -->
+    <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script defer src="{{ url_for('static', filename='theme.js') }}"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

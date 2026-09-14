@@ -19,10 +19,10 @@ lib/
 lib64/
 parts/
 sdist/
-var/
 wheels/
 *.manifest
 *.spec
+pip-wheel-metadata/
 
 # --- Virtual Environments ---
 venv/
@@ -32,24 +32,36 @@ ENV/
 env.bak/
 venv.bak/
 
-# --- Environment Variables & Secrets (CRITICAL: Never commit credentials) ---
+# --- Environment Variables, Secrets & Certificates ---
+# (CRITICAL: Never commit credentials, private keys, or API tokens)
 .env
 .env.local
 .env.*.local
 .env.production
+.env.staging
+.env.test
 *.pem
 *.key
 *.cert
 *.crt
+*.pfx
+*.p12
+id_rsa*
+id_ed25519*
 secrets.json
 credentials.json
-# Allow committed template/example files:
+service_account*.json
+client_secret*.json
+
+# Committed template/example files are explicitly preserved:
 !*.env.example
 !.env.production.example
 
-# --- Testing, Coverage & QA ---
+# --- Testing, Coverage, Type Checking & QA ---
 .pytest_cache/
 .hypothesis/
+.mypy_cache/
+.ruff_cache/
 .tox/
 .nox/
 .coverage
@@ -59,18 +71,27 @@ coverage.xml
 htmlcov/
 .mutmut-cache/
 
-# --- Logs & Runtime Artifacts ---
+# --- Logs, Databases & Runtime Artifacts ---
 logs/
 *.log
 *.sqlite
 *.sqlite3
 *.db
+crash.log
 
 # --- User Uploads (Managed by S3 in production / persistent volume) ---
 static/uploads/*
 !static/uploads/.gitkeep
 
-# --- Operating System & Editor Artifacts ---
+# --- Node & Frontend Build Tooling (if applicable) ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.parcel-cache/
+
+# --- Operating System Artifacts ---
 .DS_Store
 .DS_Store?
 ._*
@@ -82,6 +103,7 @@ desktop.ini
 
 # --- IDEs & Text Editors ---
 .vscode/
+!.vscode/settings.json.example
 .idea/
 *.swp
 *.swo
@@ -91,25 +113,41 @@ desktop.ini
 .project
 .pydevproject
 .settings/
+.history/
+.cursor/
+.windsurf/
 
-# --- Infrastructure & Terraform ---
+# --- Cloud, Docker & Local Infrastructure ---
+.aws/
+.docker/
+.localstack/
+
+# --- Infrastructure as Code (Terraform) ---
 .terraform/
 *.tfstate
 *.tfstate.*
-crash.log
+.terraform.tfstate.lock.info
+*.tfvars
+*.tfvars.json
+*.auto.tfvars
+*.auto.tfvars.json
 override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
-.terraform.tfstate.lock.info
 
 # --- Executables & Binaries ---
 *.exe
 *.bin
 *.dll
 
-# --- Local Agent, Notes & Scratchpads ---
+# --- Local Agent, AI & Knowledge Graph Artifacts ---
 Agent.MD
 agent.md
-*.bak
+graphify-out/
+.gemini/
+.antigravity/
 scratch/
+*.bak
+*.tmp
+*.temp

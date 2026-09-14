@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 
-{% block title %}Search Stories — My-Blog{% endblock %}
+{% block title %}Search Stories &amp; Architecture Guides — My-Blog{% endblock %}
+{% block meta_description %}Search through engineering stories, cloud architectures, and tutorials on My-Blog.{% endblock %}
+{% block canonical_url %}{{ url_for('search.search', _external=True) }}{% endblock %}
+{% block meta_robots %}noindex, follow{% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="col-lg-3 mb-4">
         <div class="card-doodle p-3">
-            <h5 class="mb-3 d-flex align-items-center">
+            <h2 class="h5 mb-3 d-flex align-items-center">
                 <svg class="icon-svg icon-md me-2 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <span>Search & Filter</span>
-            </h5>
+                <span>Search &amp; Filter</span>
+            </h2>
             <form action="{{ url_for('search.search') }}" method="GET">
                 <div class="mb-3">
                     <label class="form-label font-weight-bold">Keyword</label>
@@ -37,7 +40,7 @@
     </div>
 
     <div class="col-lg-9">
-        <h3 class="mb-3">Search Results ({{ total_results }})</h3>
+        <h1 class="h3 mb-3">Search Results ({{ total_results }})</h1>
         {% if query %}
             <p class="text-muted">Showing results for <strong>"{{ query }}"</strong></p>
         {% endif %}
@@ -54,7 +57,11 @@
                                     Preferred Source
                                 </span>
                             </div>
-                            <h5><a href="{{ url_for('posts.view_post', post_id=post.post_id) }}" class="text-dark text-decoration-none">{{ post.title }}</a></h5>
+                            <h2 class="h5 mb-2">
+                                <a href="{{ url_for('posts.view_post', post_id=post.get('slug') or post['post_id']) }}" class="text-dark text-decoration-none">
+                                    {{ post.title }}
+                                </a>
+                            </h2>
                             <p class="text-muted small">{{ post.excerpt or post.content[:100] }}...</p>
                         </div>
                         <div class="d-flex justify-content-between text-muted small border-top pt-2">
@@ -64,7 +71,9 @@
                     </div>
                 </div>
             {% else %}
-                <p class="text-muted">No stories found matching your criteria.</p>
+                <div class="col-12 py-4">
+                    <p class="text-muted">No stories found matching your criteria.</p>
+                </div>
             {% endfor %}
         </div>
     </div>

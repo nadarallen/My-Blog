@@ -2,24 +2,68 @@
 
 {% block title %}{{ post.seo_title or post.title }} — My-Blog{% endblock %}
 {% block meta_description %}{{ post.seo_description or post.excerpt or (post.content[:150] | striptags) }}{% endblock %}
+{% block canonical_url %}{{ url_for('posts.view_post', post_id=post.get('slug') or post['post_id'], _external=True) }}{% endblock %}
+
 {% block og_title %}{{ post.seo_title or post.title }} — My-Blog{% endblock %}
 {% block og_description %}{{ post.seo_description or post.excerpt or (post.content[:150] | striptags) }}{% endblock %}
 {% block og_type %}article{% endblock %}
 {% block og_image %}{{ post.image_url if post.image_url else url_for('static', filename='social-preview.png', _external=True) }}{% endblock %}
 
 {% block extra_head %}
-<!-- Structured Data JSON-LD for SEO -->
+<!-- Structured Data JSON-LD for SEO: BlogPosting & BreadcrumbList -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  "headline": "{{ post.title }}",
-  "author": {
-    "@type": "Person",
-    "name": "{{ post.author }}"
-  },
-  "datePublished": "{{ post.created_at }}",
-  "dateModified": "{{ post.updated_at or post.created_at }}"
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "{{ url_for('posts.view_post', post_id=post.get('slug') or post['post_id'], _external=True) }}"
+      },
+      "headline": "{{ post.title }}",
+      "description": "{{ (post.seo_description or post.excerpt or post.content[:150]) | striptags | replace('\"', '\\\"') }}",
+      "image": "{{ post.image_url if post.image_url else url_for('static', filename='social-preview.png', _external=True) }}",
+      "author": {
+        "@type": "Person",
+        "name": "{{ post.author }}",
+        "url": "{{ url_for('auth.author_profile', username=post.author, _external=True) }}"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "{{ site_settings.site_name if site_settings and site_settings.site_name else 'My-Blog Platform' }}",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "{{ url_for('static', filename='social-preview.png', _external=True) }}"
+        }
+      },
+      "datePublished": "{{ post.created_at }}",
+      "dateModified": "{{ post.updated_at or post.created_at }}"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "{{ url_for('posts.index', _external=True) }}"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "{{ post.category_slug | title }}",
+          "item": "{{ url_for('taxonomy.category_view', slug=post.category_slug, _external=True) }}"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "{{ post.title }}",
+          "item": "{{ url_for('posts.view_post', post_id=post.get('slug') or post['post_id'], _external=True) }}"
+        }
+      ]
+    }
+  ]
 }
 </script>
 {% endblock %}
@@ -27,12 +71,22 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-9">
+        <!-- Breadcrumbs Navigation -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb-doodle">
+                <li class="breadcrumb-item"><a href="{{ url_for('posts.index') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('taxonomy.list_categories') }}">Categories</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('taxonomy.category_view', slug=post.category_slug) }}">{{ post.category_slug | title }}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ post.title }}</li>
+            </ol>
+        </nav>
+
         <article class="card-doodle p-4 mb-4">
             <!-- Post Header -->
             <header class="post-header mb-4">
                 <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
                     <div class="d-flex align-items-center gap-2 flex-wrap">
-                        <span class="badge bg-secondary rounded-pill px-3 py-1">{{ post.category_slug | title }}</span>
+                        <a href="{{ url_for('taxonomy.category_view', slug=post.category_slug) }}" class="badge bg-secondary rounded-pill px-3 py-1 text-decoration-none">{{ post.category_slug | title }}</a>
                         <span class="preferred-source-badge preferred-source-badge-lg" data-bs-toggle="modal" data-bs-target="#preferredSourceModal" role="button" title="Preferred Source · Verified Publication">
                             <svg class="preferred-source-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 4.8 5.3.8-3.8 3.7.9 5.3L12 16.1l-4.8 2.5.9-5.3-3.8-3.7 5.3-.8L12 2z"/></svg>
                             Preferred Source
@@ -93,10 +147,10 @@
                 </div>
             </header>
 
-            <!-- Cover Image -->
+            <!-- Cover Image (with fetchpriority for Core Web Vitals) -->
             {% if post.image_url %}
                 <div class="post-cover-container mb-4">
-                    <img src="{{ post.image_url }}" class="img-fluid rounded border-doodle" alt="Cover illustration for {{ post.title }}">
+                    <img src="{{ post.image_url }}" class="img-fluid rounded border-doodle" alt="Cover illustration for {{ post.title }}" fetchpriority="high" decoding="async">
                 </div>
             {% endif %}
 
@@ -108,22 +162,54 @@
             <!-- Tags -->
             {% if post.tags %}
                 <div class="post-tags border-top pt-3 mt-4">
-                    <strong>Tags:</strong>
+                    <strong class="me-2">Tags:</strong>
                     {% for tag in post.tags %}
-                        <a href="{{ url_for('taxonomy.tag_view', slug=tag) }}" class="badge bg-light text-dark border me-1">#{{ tag }}</a>
+                        <a href="{{ url_for('taxonomy.tag_view', slug=tag) }}" class="badge bg-light text-dark border me-1 text-decoration-none">#{{ tag }}</a>
                     {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- Adjacent Post Internal Linking Navigation -->
+            {% if prev_post or next_post %}
+                <div class="adjacent-posts-grid">
+                    {% if prev_post %}
+                        <a href="{{ url_for('posts.view_post', post_id=prev_post.get('slug') or prev_post['post_id']) }}" class="adjacent-post-card text-start">
+                            <small class="text-muted d-block">← Previous Story</small>
+                            <span class="fw-bold text-truncate d-block">{{ prev_post.title }}</span>
+                        </a>
+                    {% else %}
+                        <div></div>
+                    {% endif %}
+                    {% if next_post %}
+                        <a href="{{ url_for('posts.view_post', post_id=next_post.get('slug') or next_post['post_id']) }}" class="adjacent-post-card text-end">
+                            <small class="text-muted d-block">Next Story →</small>
+                            <span class="fw-bold text-truncate d-block">{{ next_post.title }}</span>
+                        </a>
+                    {% endif %}
                 </div>
             {% endif %}
         </article>
 
-        <!-- Reddit-Inspired Discussion Section -->
+        <!-- Author Bio Box for Internal Link Equity -->
+        <div class="card-doodle p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-3">
+                <div class="avatar-circle">{{ post.author[:2].upper() }}</div>
+                <div>
+                    <div class="small text-muted">Written by</div>
+                    <a href="{{ url_for('auth.author_profile', username=post.author) }}" class="fw-bold text-dark text-decoration-none fs-5">{{ post.author }}</a>
+                </div>
+            </div>
+            <a href="{{ url_for('auth.author_profile', username=post.author) }}" class="btn-doodle-sm">View Author Stories →</a>
+        </div>
+
+        <!-- Reddit-Inspired Discussion Section (h2 Header for correct hierarchy) -->
         <section class="reddit-discussion" id="comments">
             <div class="reddit-discussion-header">
-                <h3 class="reddit-discussion-title">
+                <h2 class="reddit-discussion-title h4">
                     <svg class="icon-svg icon-md text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                     <span>Discussion</span>
                     <span class="badge bg-secondary rounded-pill fs-6 ms-2">{{ comments | length }}</span>
-                </h3>
+                </h2>
             </div>
 
             <!-- Reddit-Style Comment Composer -->
@@ -219,18 +305,18 @@
             </div>
         </section>
 
-        <!-- Related Posts -->
+        <!-- Related Posts (h2 Header for correct hierarchy) -->
         {% if related_posts %}
             <section class="card-doodle p-4">
-                <h4 class="mb-3 d-flex align-items-center gap-2">
+                <h2 class="h4 mb-3 d-flex align-items-center gap-2">
                     <svg class="icon-svg icon-md text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
                     <span>Related Stories</span>
-                </h4>
+                </h2>
                 <div class="row">
                     {% for rel in related_posts %}
                         <div class="col-md-4 mb-3">
                             <div class="border rounded p-3 h-100">
-                                <h6><a href="{{ url_for('posts.view_post', post_id=rel.post_id) }}" class="text-dark text-decoration-none">{{ rel.title }}</a></h6>
+                                <h3 class="h6 mb-1"><a href="{{ url_for('posts.view_post', post_id=rel.get('slug') or rel['post_id']) }}" class="text-dark text-decoration-none">{{ rel.title }}</a></h3>
                                 <p class="small text-muted mb-0">{{ rel.author }} · {{ rel.created_at[:10] }}</p>
                             </div>
                         </div>

@@ -13,22 +13,52 @@ def _safe_xml(val) -> str:
 
 @seo_bp.route("/sitemap.xml")
 def sitemap():
-    posts, _ = current_app.post_model.get_all_paginated(page=1, per_page=500, status="published")
+    posts, _ = current_app.post_model.get_all_paginated(page=1, per_page=500, status="published", visibility="public")
     categories = current_app.taxonomy_model.list_categories()
+    
+    # Collect unique tags and authors from published posts
+    tags_seen = set()
+    authors_seen = set()
+    for post in posts:
+        for tag in post.get("tags", []):
+            if tag and tag.strip():
+                tags_seen.add(tag.strip().lower())
+        if post.get("author"):
+            authors_seen.add(post["author"])
     
     xml = ['<?xml version="1.0" encoding="UTF-8"?>']
     xml.append('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
     
+    # High-priority core landing pages
     xml.append(f"  <url><loc>{url_for('posts.index', _external=True)}</loc><changefreq>daily</changefreq><priority>1.0</priority></url>")
-    xml.append(f"  <url><loc>{url_for('search.search', _external=True)}</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>")
+    xml.append(f"  <url><loc>{url_for('taxonomy.list_categories', _external=True)}</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>")
+    xml.append(f"  <url><loc>{url_for('search.search', _external=True)}</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>")
+    xml.append(f"  <url><loc>{url_for('api.api_docs', _external=True)}</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>")
     xml.append(f"  <url><loc>{url_for('seo.privacy_policy', _external=True)}</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>")
     xml.append(f"  <url><loc>{url_for('seo.terms_of_service', _external=True)}</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>")
     
+    # Category landing hubs
     for cat in categories:
-        xml.append(f"  <url><loc>{url_for('taxonomy.category_view', slug=cat['slug'], _external=True)}</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>")
+        slug = cat.get("slug")
+        if slug:
+            xml.append(f"  <url><loc>{url_for('taxonomy.category_view', slug=slug, _external=True)}</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>")
         
+    # Tag index pages
+    for tag in sorted(tags_seen):
+        xml.append(f"  <url><loc>{url_for('taxonomy.tag_view', slug=tag, _external=True)}</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>")
+
+    # Public author profile pages
+    for author in sorted(authors_seen):
+        xml.append(f"  <url><loc>{url_for('auth.author_profile', username=author, _external=True)}</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>")
+
+    # Published blog posts with canonical URLs
     for post in posts:
-        xml.append(f"  <url><loc>{url_for('posts.view_post', post_id=post['post_id'], _external=True)}</loc><lastmod>{post.get('updated_at', post.get('created_at', ''))[:10]}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>")
+        post_slug = post.get("slug") or post.get("post_id")
+        loc = url_for('posts.view_post', post_id=post_slug, _external=True)
+        raw_date = post.get("updated_at") or post.get("created_at") or ""
+        lastmod = raw_date[:10] if len(raw_date) >= 10 else ""
+        lastmod_tag = f"<lastmod>{lastmod}</lastmod>" if lastmod else ""
+        xml.append(f"  <url><loc>{loc}</loc>{lastmod_tag}<changefreq>weekly</changefreq><priority>0.8</priority></url>")
         
     xml.append("</urlset>")
     return Response("\n".join(xml), mimetype="application/xml")
@@ -40,9 +70,26 @@ def robots():
 Allow: /
 Disallow: /admin/
 Disallow: /api/
+Disallow: /drafts
+Disallow: /create
+Disallow: /edit/
+Disallow: /delete/
+Disallow: /login
+Disallow: /register
+Disallow: /notifications
+Disallow: /bookmarks
+Disallow: /account/
+
 Sitemap: {url_for('seo.sitemap', _external=True)}
 """
     return Response(content, mimetype="text/plain")
+
+
+@seo_bp.route("/google<token>.html")
+def google_search_console_verify(token: str):
+    """Google Search Console HTML file verification endpoint."""
+    return Response(f"google-site-verification: google{token}.html\n", mimetype="text/plain")
+
 
 
 @seo_bp.route("/privacy")

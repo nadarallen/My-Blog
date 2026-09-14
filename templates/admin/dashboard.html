@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 
 {% block title %}Admin Dashboard — My-Blog{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="col-lg-3 mb-4">
         <div class="card-doodle p-3">
-            <h5 class="mb-3 d-flex align-items-center gap-2">
+            <div class="h5 mb-3 d-flex align-items-center gap-2">
                 <svg class="icon-svg icon-md text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
                 <span>Admin Console</span>
-            </h5>
+            </div>
             <div class="list-group list-group-flush">
                 <a href="{{ url_for('admin.dashboard') }}" class="list-group-item list-group-item-action active fw-bold">Overview</a>
                 <a href="{{ url_for('admin.manage_users') }}" class="list-group-item list-group-item-action">Users & Roles</a>
@@ -22,40 +23,40 @@
     </div>
 
     <div class="col-lg-9">
-        <h2 class="mb-4">System Overview</h2>
+        <h1 class="h2 mb-4">System Overview</h1>
 
         <div class="row mb-4">
             <div class="col-md-3 mb-3">
                 <div class="card-doodle p-3 text-center">
-                    <h3 class="text-primary mb-1">{{ total_users }}</h3>
+                    <div class="h3 text-primary mb-1">{{ total_users }}</div>
                     <div class="text-muted small">Total Users</div>
                 </div>
             </div>
             <div class="col-md-3 mb-3">
                 <div class="card-doodle p-3 text-center">
-                    <h3 class="text-success mb-1">{{ total_posts }}</h3>
+                    <div class="h3 text-success mb-1">{{ total_posts }}</div>
                     <div class="text-muted small">Total Stories</div>
                 </div>
             </div>
             <div class="col-md-3 mb-3">
                 <div class="card-doodle p-3 text-center">
-                    <h3 class="text-warning mb-1">{{ pending_reports }}</h3>
+                    <div class="h3 text-warning mb-1">{{ pending_reports }}</div>
                     <div class="text-muted small">Pending Reports</div>
                 </div>
             </div>
             <div class="col-md-3 mb-3">
                 <div class="card-doodle p-3 text-center">
-                    <h3 class="text-info mb-1">{{ total_views }}</h3>
+                    <div class="h3 text-info mb-1">{{ total_views }}</div>
                     <div class="text-muted small">Platform Views</div>
                 </div>
             </div>
         </div>
 
         <div class="card-doodle p-4">
-            <h4 class="mb-3 d-flex align-items-center gap-2">
+            <h2 class="h4 mb-3 d-flex align-items-center gap-2">
                 <svg class="icon-svg icon-md text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
                 <span>Recent Security & Admin Activity</span>
-            </h4>
+            </h2>
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
                     <thead>

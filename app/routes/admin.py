@@ -154,6 +154,7 @@ def manage_settings():
         site_name = request.form.get("site_name", "My-Blog Platform")
         site_description = request.form.get("site_description", "")
         analytics_id = request.form.get("analytics_id", "").strip()
+        google_site_verification = request.form.get("google_site_verification", "").strip()
         allow_reg = "allow_registration" in request.form
         allow_comm = "allow_comments" in request.form
 
@@ -161,6 +162,7 @@ def manage_settings():
             "site_name": site_name,
             "site_description": site_description,
             "analytics_id": analytics_id,
+            "google_site_verification": google_site_verification,
             "allow_registration": allow_reg,
             "allow_comments": allow_comm,
         }

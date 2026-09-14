@@ -1,20 +1,21 @@
 {% extends "base.html" %}
 
 {% block title %}Saved Bookmarks — My-Blog{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-9">
-        <h2 class="mb-4 d-flex align-items-center gap-2">
+        <h1 class="h2 mb-4 d-flex align-items-center gap-2">
             <svg class="icon-svg icon-lg text-warning" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
             <span>Saved Bookmarks</span>
-        </h2>
+        </h1>
         <div class="row">
             {% for post in posts %}
                 <div class="col-md-6 mb-4">
                     <div class="card-doodle p-3 h-100 d-flex flex-column justify-content-between">
                         <div>
-                            <h5><a href="{{ url_for('posts.view_post', post_id=post.post_id) }}" class="text-dark text-decoration-none">{{ post.title }}</a></h5>
+                            <h2 class="h5 mb-2"><a href="{{ url_for('posts.view_post', post_id=post.post_id) }}" class="text-dark text-decoration-none">{{ post.title }}</a></h2>
                             <p class="text-muted small">{{ post.excerpt or post.content[:100] }}...</p>
                         </div>
                         <div class="d-flex justify-content-between text-muted small border-top pt-2">
