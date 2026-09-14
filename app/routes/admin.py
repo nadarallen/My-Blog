@@ -36,7 +36,7 @@ def manage_users():
     return render_template("admin/users.html", users=users)
 
 
-ALLOWED_ROLES = {"user", "moderator", "admin"}
+ALLOWED_ROLES = {"user", "author", "moderator", "admin"}
 ALLOWED_STATUSES = {"active", "suspended", "banned"}
 
 

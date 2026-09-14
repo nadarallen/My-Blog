@@ -135,3 +135,44 @@ def test_profile_edit_rejects_unsafe_urls(client, app):
     )
     assert res.status_code == 400
     assert b"Invalid URL format for Website" in res.data
+
+
+def test_update_user_role_to_author(client, app):
+    """Ensure admin can promote a standard user to author role."""
+    with app.app_context():
+        app.user_model.create("content_creator", "Pass1234", role="user")
+        app.user_model.create("superadmin", "Pass1234", role="admin")
+
+    login_user(client, username="superadmin", password="Pass1234")
+    res = client.post(
+        "/admin/users/role/content_creator",
+        data={"role": "author"},
+        follow_redirects=True,
+    )
+    assert res.status_code == 200
+    assert b"Updated role for content_creator to author" in res.data
+
+    with app.app_context():
+        user = app.user_model.get_by_username("content_creator")
+        assert user["role"] == "author"
+
+
+def test_secondary_admin_can_access_author_required_post(client, app):
+    """Ensure a promoted admin who is not primary ADMIN_USERNAME can edit another author's post."""
+    with app.app_context():
+        app.user_model.create("author_one", "Pass1234", role="author")
+        app.user_model.create("sec_admin", "Pass1234", role="admin")
+        post_id = app.post_model.create(
+            title="Author One Article",
+            content="Original content by author one",
+            author="author_one",
+        )
+
+    # Login as secondary admin
+    login_user(client, username="sec_admin", password="Pass1234")
+
+    # Secondary admin accesses edit view
+    res = client.get(f"/edit/{post_id}", follow_redirects=True)
+    assert res.status_code == 200
+    assert b"Edit Article" in res.data or b"Author One Article" in res.data
+

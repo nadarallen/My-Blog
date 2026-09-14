@@ -57,8 +57,10 @@ def author_required(f):
         admin = (current_app.config.get("ADMIN_USERNAME", "") or "").lower()
         post_author = (post.get("author") or "").lower()
 
-        # Authorization check — must be author OR admin
-        if post_author != current_user and current_user != admin:
+        user_role = session.get("role", "user")
+
+        # Authorization check — must be author OR admin (by username or RBAC role)
+        if post_author != current_user and current_user != admin and user_role != "admin":
             flash("You are not authorized to perform this action.", "danger")
             return redirect(url_for("posts.index"))
 

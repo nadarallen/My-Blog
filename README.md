@@ -94,20 +94,164 @@ Architected from the ground up to showcase production-level software craftsmansh
 
 ---
 
-## 🔐 Security Engineering & OWASP Compliance
+## 🗺️ User Flows & End-to-End State Machine
 
-| OWASP Top 10 Risk | Vulnerability Vector | Production Mitigation Implemented |
+The platform implements 8 production-grade user journeys designed with zero-trust checks, rate limiting, and atomic state transitions:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as User / Author
+    participant Web as Flask Application
+    participant DDB as Amazon DynamoDB
+    participant S3 as Amazon S3 (Private)
+
+    Note over User,Web: 1. Registration & Timing-Safe Authentication
+    User->>Web: POST /register (Honeypot Checked + Argon2id Hashed)
+    Web->>DDB: put_item (Condition: attribute_not_exists)
+    User->>Web: POST /login (Rate Limited: 5/min, Constant-Time Hash)
+    Web->>Web: session.clear() (Session Fixation Defense)
+    Web-->>User: Set-Cookie (HttpOnly, SameSite=Lax, Secure)
+
+    Note over User,S3: 2. Content Authoring & Private Media Pipeline
+    User->>Web: POST /create (Bleach Sanitized + Pillow Compressed)
+    Web->>S3: PutObject (UUID Key, SSE Encrypted)
+    Web->>DDB: put_item (Posts Table + GSI AuthorIndex)
+    Web-->>User: HTTP 302 /post/<id>
+
+    Note over User,DDB: 3. Real-Time Session Invalidation & RBAC
+    Note over Web,DDB: Admin updates user role or suspends account
+    Web->>DDB: update_item (ADD session_version 1)
+    User->>Web: GET /admin (Old session_version in cookie)
+    Web->>Web: actual_ver < expected_ver -> session.clear()
+    Web-->>User: HTTP 302 Redirect /login ("Session expired")
+```
+
+### Core User Flows Breakdown
+1. **Visitor Registration & Honeypot Filtering**: Transparent honeypot fields (`hp_website`) trap automated bots silently while legitimate users are validated (alphanumeric 3–32 chars, strong passwords) and hashed using **Argon2id** (64MB RAM, 2 iterations).
+2. **Timing-Safe Authentication & Session Fixation Protection**: Non-existent usernames evaluate against `_DUMMY_HASH` to neutralize timing enumeration attacks; sessions regenerate via `session.clear()` upon login.
+3. **Session Lifecycle & Instant Revocation**: The `@app.before_request` hook validates `session_version` against DynamoDB on every incoming request. Role changes, suspensions, or password rotations trigger atomic version bumps, immediately destroying active sessions across all devices.
+4. **Content Authoring & Private S3 Media Pipeline**: Authors draft Markdown content sanitized with **Bleach**. Uploaded images undergo magic-byte header inspection and Pillow dimensions/quality compression before reaching a private S3 bucket accessed exclusively through 1-hour presigned URLs.
+5. **Interactive Discussion Tree & Karma Voting**: 3-level deep nested comments with atomic upvote/downvote karma counters and soft-deletion preserving reply tree structure.
+6. **Content Abuse Reporting & Moderation**: Community flags route directly to a dedicated `/admin/reports` queue for moderator triage, resolution, or dismissal.
+7. **Administrative Role Governance**: Superusers assign roles with strict hierarchy ceilings (moderators cannot alter admins; admins cannot demote themselves or the root admin).
+8. **Account Security & Self-Deletion**: Self-service password rotation with automatic cross-device session revocation, plus GDPR-compliant one-click account deletion with audit logging.
+
+> [!TIP]
+> For complete sequence diagrams, detailed state transition charts, and flow specifications, see the dedicated **[Architecture & Security Specification](docs/architecture/USER_FLOW_AND_DATABASE_SCHEMA.md)**.
+
+---
+
+## 👥 User Role Management (RBAC) Architecture
+
+The platform enforces a strict 5-tier Role-Based Access Control hierarchy:
+
+$$\text{Administrator} \succ \text{Moderator} \succ \text{Author} \succ \text{User} \succ \text{Anonymous}$$
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ 👑 Administrator (admin)                                                    │
+│    Full platform governance, role assignment, settings, audit trails        │
+│    └─► 🛡️ Moderator (moderator)                                            │
+│         Content moderation queue, resolve reports, suspend users, soft-del │
+│         └─► ✍️ Author (author)                                              │
+│              Create/edit/delete own posts, media uploads, draft scheduling │
+│              └─► 👤 User (user)                                             │
+│                   Comment, karma voting, bookmark, follow, report abuse     │
+│                   └─► 🌐 Anonymous (guest)                                  │
+│                        Read posts, explore categories/tags, RSS feed        │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### Granular RBAC Permissions Matrix
+
+| Resource & Operation | Anonymous | User | Author | Moderator | Admin | Enforcement Guard |
+|---|:---:|:---:|:---:|:---:|:---:|---|
+| **Browse Posts, Taxonomy & RSS** | ✅ | ✅ | ✅ | ✅ | ✅ | Public Routes (`/`, `/post/<id>`, `/feed.xml`) |
+| **Like, Bookmark & Follow** | ❌ | ✅ | ✅ | ✅ | ✅ | `@login_required` + POST CSRF |
+| **Submit Threaded Comments & Karma** | ❌ | ✅ | ✅ | ✅ | ✅ | `@login_required` + Honeypot + Bleach |
+| **Report Abuse / Flag Content** | ❌ | ✅ | ✅ | ✅ | ✅ | `@login_required` + POST CSRF |
+| **Create & Publish Articles** | ❌ | ⚠️ | ✅ | ✅ | ✅ | `@login_required` + Pillow S3 Engine |
+| **Edit / Delete Own Posts** | ❌ | ❌ | ✅ | ✅ | ✅ | `@author_required` (`author == user`) |
+| **Edit / Delete Any Post** | ❌ | ❌ | ❌ | ❌ | ✅ | `@author_required` (`role == 'admin'`) |
+| **Access Admin & Moderation Console**| ❌ | ❌ | ❌ | ✅ | ✅ | `@moderator_required` (`/admin/*`) |
+| **Triage & Resolve Abuse Reports** | ❌ | ❌ | ❌ | ✅ | ✅ | `@moderator_required` (`/admin/reports`) |
+| **Suspend / Ban Offending Users** | ❌ | ❌ | ❌ | ✅ | ✅ | `@moderator_required` (Hierarchy Ceiling Protected) |
+| **Assign / Update User Roles** | ❌ | ❌ | ❌ | ❌ | ✅ | `@admin_required` (`/admin/users/role/<user>`) |
+| **System Settings & Feature Flags** | ❌ | ❌ | ❌ | ❌ | ✅ | `@admin_required` (`/admin/settings`) |
+| **Access Immutable Security Audit Log**| ❌ | ❌ | ❌ | ❌ | ✅ | `@admin_required` (`/admin/audit-logs`) |
+
+### Privilege Escalation Defenses & Guardrails
+* **Moderator Hierarchy Ceiling**: Moderators are programmatically blocked from modifying, suspending, or banning accounts holding the `admin` role.
+* **Anti-Self-Demotion Policy**: Logged-in administrators cannot demote their own account or revoke their own admin rights.
+* **Immutable Root Administrator**: The primary system admin (`ADMIN_USERNAME`) cannot be demoted, suspended, or modified by any secondary administrator.
+* **Atomic Session Invalidation**: Any role demotion or status change atomically bumps `session_version` in DynamoDB, instantly revoking existing cookie sessions.
+
+---
+
+## 🗄️ Complete Database Schema (Amazon DynamoDB)
+
+The data layer is built on **Amazon DynamoDB**, modeled for millisecond latency, atomic concurrency, and zero server maintenance:
+
+```
+                                  Amazon DynamoDB (Serverless NoSQL)
+┌──────────────────────────────┬──────────────────────────────┬──────────────────────────────┐
+│  myblog-users                │  myblog-posts                │  myblog-comments             │
+│  PK: username (String)       │  PK: post_id (UUIDv4)        │  PK: comment_id (UUIDv4)     │
+│  - Argon2id password_hash    │  GSI: AuthorIndex            │  - post_id, parent_id        │
+│  - role, status              │    GSI-PK: author            │  - depth (0-3 max nesting)   │
+│  - session_version (Atomic)  │    GSI-SK: created_at        │  - content (Bleach), author  │
+│  - 2FA secret, profile info  │  - title, content, views     │  - likes_count, status       │
+├──────────────────────────────┼──────────────────────────────┼──────────────────────────────┤
+│  myblog-interactions         │  myblog-notifications        │  myblog-audit                │
+│  PK: interaction_id (String) │  PK: notification_id (UUIDv4)│  PK: log_id (UUIDv4)         │
+│  - {type}:{user}:{target_id} │  - recipient, actor          │  - Immutable append-only log │
+│  - Atomic toggle with delete │  - type, message, read flag  │  - actor, action, target, IP │
+├──────────────────────────────┼──────────────────────────────┼──────────────────────────────┤
+│  myblog-taxonomy             │  myblog-settings             │  myblog-reports              │
+│  PK: item_id (String)        │  PK: key ("site_settings")   │  PK: report_id (UUIDv4)      │
+│  - cat:{slug} or tag:{slug}  │  - Global registration toggle│  - target_type, target_id    │
+│  - name, description, hero   │  - Feature flags (2FA, RSS)  │  - status, triage notes      │
+└──────────────────────────────┴──────────────────────────────┴──────────────────────────────┘
+```
+
+### Table Specifications & Concurrency Controls
+
+| Table Name | Primary Key (PK / SK) | Indexes & GSIs | Concurrency & Atomic Controls | Primary Access Patterns |
+|---|---|---|---|---|
+| **`myblog-users`** | `username` (S) | None | • `ConditionExpression="attribute_not_exists(username)"`<br>• `ADD session_version :1` (Atomic Revocation) | User login, profile retrieval, role updates, session invalidation. |
+| **`myblog-posts`** | `post_id` (S, UUID) | **`AuthorIndex`**<br>PK: `author`<br>SK: `created_at` | • `ConditionExpression="attribute_not_exists(post_id)"`<br>• `ADD views :1` (Atomic View Counter) | Paginated blog feeds, single article lookup, author portfolio queries. |
+| **`myblog-comments`** | `comment_id` (S, UUID) | None | • `depth <= 3` cap<br>• Soft deletion preserving thread continuity | Nested discussion tree rendering, karma score increment. |
+| **`myblog-interactions`**| `interaction_id` (S)<br>`{type}:{user}:{target}` | None | • Atomic conditional write with catch-delete for race-free toggling | Post likes, bookmarks, and author follow tracking. |
+| **`myblog-notifications`**| `notification_id` (S, UUID)| None | • Batch update on mark-as-read | User inbox alerts for comments, replies, and mentions. |
+| **`myblog-audit`** | `log_id` (S, UUID) | None | • Append-only immutable log (No updates permitted) | Administrative forensic review, non-repudiation tracking. |
+| **`myblog-taxonomy`** | `item_id` (S)<br>`cat:{slug}` / `tag:{slug}` | None | • `ConditionExpression="attribute_not_exists(item_id)"` | Category routing, tag cloud aggregation, navigation menu. |
+| **`myblog-settings`** | `key` (S, `"site_settings"`)| None | • Single-partition configuration item with 60s memory caching | Feature flags, site metadata, registration toggles. |
+| **`myblog-reports`** | `report_id` (S, UUID) | None | • Atomic status transitions (`pending` -> `resolved`/`dismissed`) | Moderation ticket queue, content triage. |
+
+> [!NOTE]
+> Read capacity is optimized across high-traffic routes via an in-memory 60-second read cache for taxonomy categories and site settings, dramatically lowering DynamoDB RCU costs.
+
+---
+
+## 🔐 Security Engineering & Maximum Security Norms
+
+The application satisfies **OWASP Top 10 (2021)**, **NIST SP 800-63B**, and enterprise defense-in-depth principles:
+
+| OWASP Top 10 Standard | Threat Vector | Production Mitigations Implemented |
 |---|---|---|
-| **A01: Broken Access Control** | URL manipulation, privilege escalation, unauthorized deletions | Mutating actions restricted to `POST` with CSRF tokens; `@admin_required` and `@moderator_required` decorators with role hierarchy validation. |
-| **A02: Cryptographic Failures** | Plaintext/MD5 hashes, unencrypted sessions, missing headers | **Argon2id** password hashing; `Secure`, `HttpOnly`, `SameSite=Lax` cookies; strict **HSTS** (`max-age=31536000; includeSubDomains`). |
-| **A03: Injection** | Stored XSS in blog titles, Markdown bodies, and comments | **Bleach** sanitization against an allowlist of tags and attributes; XML quote escaping in RSS feeds; parameterized data access. |
-| **A04: Insecure Design** | User enumeration, timing attacks, lack of account protection | Constant-time dummy hashes on invalid usernames; unified error messages; atomic session version counters. |
+| **A01: Broken Access Control** | URL tampering, privilege escalation, unauthorized deletion | Mutating actions restricted to `POST` with CSRF tokens; `@admin_required`, `@moderator_required`, and `@author_required` decorators; moderator hierarchy ceiling; admin self-demotion lockout prevention. |
+| **A02: Cryptographic Failures** | Plaintext hashes, session eavesdropping, missing transport security | **Argon2id** password hashing (`memory_cost=65536 KB`, `time_cost=2`, `parallelism=2`); `Secure`, `HttpOnly`, `SameSite=Lax` cookies; strict **HSTS** (`max-age=31536000; includeSubDomains`). |
+| **A03: Injection** | Stored XSS in blog titles, Markdown bodies, and comments | **Bleach** sanitization against an allowlist of tags and attributes; XML quote escaping in RSS feeds; DynamoDB parameterized queries eliminating NoSQL injection. |
+| **A04: Insecure Design** | User enumeration via timing attacks, bot account floods | Constant-time dummy hashes on invalid usernames (`_DUMMY_HASH`); unified error messages; dual honeypot traps (`hp_website`); multi-tier rate limiting. |
 | **A05: Security Misconfiguration** | Debug stack traces, exposed Nginx headers, permissive CSP | Production configuration disabling debug modes; `server_tokens off;`; strict CSP with `frame-ancestors 'none'` and `X-Frame-Options: DENY`. |
-| **A06: Vulnerable Components** | Outdated packages and transitive supply chain CVEs | `pip-audit` integrated into CI/CD with **0 known vulnerabilities**; pinned production dependencies. |
-| **A07: Identification & Auth Failures** | Brute force credential stuffing, weak password acceptance | Flask-Limiter throttling (`5/min`); strict password complexity rules (length, uppercase, digits); automatic session re-generation on login. |
-| **A08: Software & Data Integrity** | Malicious file uploads (executable PHP/EXE disguised as JPG) | Magic byte header inspection; filename UUID sanitization; validation before S3 ingestion. |
-| **A09: Security Logging & Monitoring** | Undetected unauthorized access and administrative tampering | Structured audit logging via Python's `logging` module tracking auth events, status modifications, and privilege grants. |
-| **A10: SSRF & Open Redirects** | Arbitrary redirection via `?next=` parameter and profile URLs | Strict URL parsing restricting redirects to relative local paths; external profile links strictly validated against HTTP/HTTPS protocols. |
+| **A06: Vulnerable Components** | Outdated packages and transitive supply chain CVEs | `pip-audit` integrated into CI/CD with **0 known vulnerabilities**; pinned production dependencies; Bandit SAST scan passing with 0 High/Medium issues. |
+| **A07: Identification & Auth Failures** | Brute force credential stuffing, session fixation | Flask-Limiter throttling (`5/min`); strict password complexity rules (length, alphanumeric); automatic `session.clear()` on login; atomic `session_version` revocation. |
+| **A08: Software & Data Integrity** | Malicious file uploads (executable PHP/EXE disguised as JPG) | Magic byte header inspection; Pillow dimension caps (1920x1080) and WebP recompression; UUID sanitization; Flask-WTF CSRF validation on all state mutations. |
+| **A09: Security Logging & Monitoring** | Undetected unauthorized access, administrative tampering | Structured audit logging via Python's `logging` module and DynamoDB `myblog-audit` table tracking actor, action, target, IP, and timestamp. |
+| **A10: SSRF & Open Redirects** | Arbitrary redirection via `?next=` parameter and profile URLs | Strict URL parsing restricting redirects to relative local paths; external profile links strictly validated against `http://` and `https://` protocols. |
+
+> 📖 **Deep Dive**: For the full security architecture, threat model, and NIST SP 800-63B identity alignment, consult the **[Complete Architecture & Security Specification](docs/architecture/USER_FLOW_AND_DATABASE_SCHEMA.md)**.
 
 ---
 
