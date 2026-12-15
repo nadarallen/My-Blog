@@ -3,10 +3,7 @@
 [![Python Version](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.14-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![Framework](https://img.shields.io/badge/Framework-Flask%203.0%20(Application%20Factory)-black.svg?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
 [![Cloud Infrastructure](https://img.shields.io/badge/AWS-DynamoDB%20%7C%20S3%20%7C%20EC2-orange.svg?logo=amazon-aws&logoColor=white)](#-system-architecture)
-[![Security Hardening](https://img.shields.io/badge/OWASP%20Top%2010-Hardened%20%26%20Audited-brightgreen.svg?logo=security&logoColor=white)](#-security-engineering--owasp-compliance)
 [![Tests](https://github.com/nadarallen/My-Blog/actions/workflows/tests.yml/badge.svg)](https://github.com/nadarallen/My-Blog/actions/workflows/tests.yml)
-[![Vulnerabilities](https://img.shields.io/badge/Vulnerabilities-0%20(Pip--Audit%20%7C%20Bandit)-brightgreen.svg)](#-static-analysis--security-audits)
-[![Accessibility](https://img.shields.io/badge/Accessibility-WCAG%20AAA%20Compliant-blueviolet.svg)](#-frontend-design--doodle-glassmorphism-ui)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 An enterprise-grade, cloud-native full-stack publishing and community discussion platform built with **Python 3**, **Flask**, **Amazon DynamoDB**, and **Amazon S3**. 

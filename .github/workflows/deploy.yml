@@ -49,7 +49,9 @@ jobs:
   deploy:
     name: Build & Deploy to ECS Fargate
     needs: test
-    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main'
+    # Deploy only when AWS is configured: set the repository variable ENABLE_AWS_DEPLOY=true
+    # and the AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY secrets. Otherwise this job is skipped.
+    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name == 'push' && vars.ENABLE_AWS_DEPLOY == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
