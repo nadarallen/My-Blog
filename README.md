@@ -4,7 +4,7 @@
 [![Framework](https://img.shields.io/badge/Framework-Flask%203.0%20(Application%20Factory)-black.svg?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
 [![Cloud Infrastructure](https://img.shields.io/badge/AWS-DynamoDB%20%7C%20S3%20%7C%20EC2-orange.svg?logo=amazon-aws&logoColor=white)](#-system-architecture)
 [![Security Hardening](https://img.shields.io/badge/OWASP%20Top%2010-Hardened%20%26%20Audited-brightgreen.svg?logo=security&logoColor=white)](#-security-engineering--owasp-compliance)
-[![Test Suite](https://img.shields.io/badge/Tests-101%2F101%20Passed%20(100%25)-success.svg?logo=pytest&logoColor=white)](#-automated-testing-suite)
+[![Tests](https://github.com/nadarallen/My-Blog/actions/workflows/tests.yml/badge.svg)](https://github.com/nadarallen/My-Blog/actions/workflows/tests.yml)
 [![Vulnerabilities](https://img.shields.io/badge/Vulnerabilities-0%20(Pip--Audit%20%7C%20Bandit)-brightgreen.svg)](#-static-analysis--security-audits)
 [![Accessibility](https://img.shields.io/badge/Accessibility-WCAG%20AAA%20Compliant-blueviolet.svg)](#-frontend-design--doodle-glassmorphism-ui)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
